@@ -415,6 +415,51 @@ describe("AppShell gallery search", () => {
     expect(await screen.findByText("Arxiu personal")).toBeDefined();
   });
 
+  it("shows the mosaic throughout upload and gallery refresh, then closes the modal", async () => {
+    let finishUpload!: (response: Response) => void;
+    let finishRefresh!: () => void;
+    const upload = new Promise<Response>((resolve) => { finishUpload = resolve; });
+    const refresh = new Promise<void>((resolve) => { finishRefresh = resolve; });
+    const fetchMock = mockUploadFetch(() => upload, refresh);
+    const dialog = await prepareUpload();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+    expect(await within(dialog).findByRole("status")).toBeDefined();
+    expect(within(dialog).getByText("Subiendo y procesando las imágenes…")).toBeDefined();
+    expect((within(dialog).getByRole("button", { name: "Cerrar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).queryByRole("button", { name: "Guardar" })).toBeNull();
+    finishUpload(Response.json({ publication: { id: 3 } }, { status: 201 }));
+
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url, init]) => url === "/api/publicaciones" && !init?.method)).toHaveLength(2));
+    expect(within(dialog).getByRole("status")).toBeDefined();
+    finishRefresh();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("Subiendo y procesando las imágenes…")).toBeNull();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it.each(["http", "network", "invalid-json"])("removes the upload loader after a %s failure and preserves the form for retry", async (failure) => {
+    let finishUpload!: () => void;
+    const pending = new Promise<void>((resolve) => { finishUpload = resolve; });
+    mockUploadFetch(async () => {
+      await pending;
+      if (failure === "network") throw new TypeError("Network unavailable");
+      if (failure === "invalid-json") return new Response("Bad gateway", { status: 502 });
+      return Response.json({ error: "UNKNOWN_ERROR" }, { status: 500 });
+    });
+    const dialog = await prepareUpload();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+    expect(await within(dialog).findByRole("status")).toBeDefined();
+    finishUpload();
+
+    expect(await within(dialog).findByText("No se ha podido guardar")).toBeDefined();
+    expect(within(dialog).queryByRole("status")).toBeNull();
+    expect((within(dialog).getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((within(dialog).getByRole("button", { name: "Cerrar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((within(dialog).getByPlaceholderText("Título") as HTMLInputElement).value).toBe("Portal nuevo");
+    expect(within(dialog).getByText("2 archivos seleccionados")).toBeDefined();
+  });
+
   it("shows the short confirmation for a single photo deleted from the profile", async () => {
     mockAppShellFetch();
 
@@ -594,6 +639,43 @@ describe("AppShell gallery search", () => {
     expect(document.documentElement.lang).toBe("es-ES");
   });
 });
+
+async function prepareUpload() {
+  renderAppShell("es");
+  fireEvent.load(await screen.findByAltText("Portal azul"));
+  const navigation = screen.getByRole("navigation", { name: "Navegación principal" });
+  fireEvent.click(within(navigation).getByRole("button", { name: "Subir imagen" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByPlaceholderText("Título"), { target: { value: "Portal nuevo" } });
+  fireEvent.change(within(dialog).getByPlaceholderText("Dirección exacta"), { target: { value: "Carrer Major" } });
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Carrer Major 1" }));
+  fireEvent.change(dialog.querySelector('input[type="file"]')!, {
+    target: { files: [
+      new File(["one"], "one.jpg", { type: "image/jpeg" }),
+      new File(["two"], "two.jpg", { type: "image/jpeg" }),
+    ] },
+  });
+  return dialog;
+}
+
+function mockUploadFetch(upload: () => Promise<Response>, refresh = Promise.resolve()) {
+  const fetchMock = mockAppShellFetch();
+  const defaultFetch = fetchMock.getMockImplementation()!;
+  let uploaded = false;
+  fetchMock.mockImplementation(async (input, init) => {
+    if (String(input).startsWith("/api/addresses?")) {
+      return Response.json({ suggestions: [{ id: "1", label: "Carrer Major 1", latitude: 39.47, longitude: -0.37 }] });
+    }
+    if (input === "/api/publicaciones" && init?.method === "POST") {
+      const response = await upload();
+      uploaded = response.ok;
+      return response;
+    }
+    if (input === "/api/publicaciones" && uploaded) await refresh;
+    return defaultFetch(input, init);
+  });
+  return fetchMock;
+}
 
 function mockAppShellFetch({
   accountDeleteStatus = 200,

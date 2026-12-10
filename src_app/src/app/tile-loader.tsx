@@ -11,7 +11,7 @@ import styles from "./page.module.css";
 
 const TILE_CELLS = Array.from({ length: 9 }, (_, index) => index);
 
-export function TileLoader({ active, view }: { active: boolean; view: GalleryView }) {
+export function TileLoader({ active, view }: { active: boolean; view: GalleryView | "upload" }) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export function TileLoader({ active, view }: { active: boolean; view: GalleryVie
           <span data-tile-loader-cell key={cell} />
         ))}
       </div>
-      <p>{t(view === "map" ? "loader.map" : "loader.gallery")}</p>
+      <p>{t(`loader.${view}`)}</p>
     </div>
   );
 }

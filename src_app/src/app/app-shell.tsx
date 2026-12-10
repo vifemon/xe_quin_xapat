@@ -626,6 +626,7 @@ export function AppShell({ cartoApiKey }: { cartoApiKey: string }) {
       {modal ? (
         <ModalShell
           className={modal === "detail" ? styles.detailModal : modal === "profile" ? styles.profileModal : undefined}
+          closeDisabled={modal === "upload" && isSubmitting}
           onClose={modal === "photo-confirm" ? () => setModal(photoConfirmationOrigin) : closeModal}
         >
           {modal === "login" ? (
@@ -680,22 +681,28 @@ export function AppShell({ cartoApiKey }: { cartoApiKey: string }) {
             <UploadModal
               isSubmitting={isSubmitting}
               onSubmit={async (formData) => {
+                if (isSubmitting) return;
                 setIsSubmitting(true);
                 setMessage("");
-                const response = await fetch("/api/publicaciones", {
-                  method: "POST",
-                  body: formData,
-                });
-                const data: { error?: string } = await response.json();
-                setIsSubmitting(false);
+                try {
+                  const response = await fetch("/api/publicaciones", {
+                    method: "POST",
+                    body: formData,
+                  });
+                  const data: { error?: string } = await response.json();
 
-                if (!response.ok) {
-                  setMessage(getErrorTranslationKey(data.error, "errors.publication.saveFailed"));
-                  return;
+                  if (!response.ok) {
+                    setMessage(getErrorTranslationKey(data.error, "errors.publication.saveFailed"));
+                    return;
+                  }
+
+                  await refreshGallery();
+                  setModal(null);
+                } catch {
+                  setMessage("errors.publication.saveFailed");
+                } finally {
+                  setIsSubmitting(false);
                 }
-
-                setModal(null);
-                await refreshGallery();
               }}
             />
           ) : null}
@@ -958,10 +965,12 @@ function normalizeSearchText(value: unknown) {
 function ModalShell({
   children,
   className,
+  closeDisabled = false,
   onClose,
 }: {
   children: React.ReactNode;
   className?: string;
+  closeDisabled?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -969,7 +978,7 @@ function ModalShell({
   return (
     <div className={styles.modalBackdrop} data-lenis-prevent role="dialog" aria-modal="true">
       <div className={`${styles.modalCard} ${className ?? ""}`}>
-        <button aria-label={t("common.close")} className={styles.closeButton} onClick={onClose} type="button">
+        <button aria-label={t("common.close")} className={styles.closeButton} disabled={closeDisabled} onClick={onClose} type="button">
           <X aria-hidden="true" size={20} strokeWidth={2.4} />
         </button>
         {children}
@@ -1080,9 +1089,10 @@ function UploadModal({
   }, [deferredAddress, locale, selectedAddress]);
 
   return (
-    <form className={styles.modalForm} onSubmit={(event) => {
+    <div>
+    <form className={`${styles.modalForm} ${styles.uploadForm}`} hidden={isSubmitting} onSubmit={(event) => {
       event.preventDefault();
-      if (!selectedAddress) return;
+      if (isSubmitting || !selectedAddress || files.length < 1) return;
       const formData = new FormData();
       formData.set("titulo", title);
       formData.set("descripcion", description);
@@ -1130,6 +1140,12 @@ function UploadModal({
       </label>
       <button disabled={isSubmitting || !selectedAddress || files.length < 1} type="submit">{t("publication.upload.save")}</button>
     </form>
+    {isSubmitting ? (
+      <div className={styles.uploadProgress}>
+        <TileLoader active view="upload" />
+      </div>
+    ) : null}
+    </div>
   );
 }
 

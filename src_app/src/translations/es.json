@@ -50,7 +50,8 @@
   },
   "loader": {
     "gallery": "Cargando el archivo…",
-    "map": "Preparando el mapa…"
+    "map": "Preparando el mapa…",
+    "upload": "Subiendo y procesando las imágenes…"
   },
   "gallery": {
     "intro": {

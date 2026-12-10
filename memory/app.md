@@ -167,6 +167,7 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 - **Alineacion de iconos:** los controles de tema y subida usan contenedores centrados y el icono `Plus` de Lucide para mantener una alineacion visual consistente.
 - **Formulario de subida refinado:** descripcion opcional limitada como el titulo, selector de imagenes personalizado con icono de subida y estados visuales compatibles con modo claro/oscuro.
 - **Seleccion de fotos movil:** el input nativo acepta multiples imagenes sin `capture` y cubre el area del selector de forma transparente para recibir directamente el toque. Cancelar conserva la seleccion anterior; una nueva seleccion la sustituye. La interfaz de galeria/archivos concreta depende de Chrome y Android.
+- **Loader de subida:** al guardar se muestra el mosaico de `TileLoader` con texto propio en ambos idiomas hasta completar la subida, procesamiento y refresco de galeria. El formulario queda oculto y el cierre deshabilitado durante la espera. Si falla la peticion, se retira el loader y se recuperan los campos y fotos seleccionados para reintentar.
 - **Subida sin limite fijo:** el selector acepta cualquier numero de imagenes compatibles; el limite practico queda condicionado por tamano, almacenamiento y recursos del servidor.
 - **Iconografia:** los iconos nuevos deben importarse desde `lucide-react`; el selector de imagenes usa el componente `Upload`.
 
@@ -178,7 +179,7 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 
 - `npm run db:dev:init` correcto.
 - `npm run lint` correcto.
-- Suites de Vitest: 48 tests backend y 27 frontend (75 en total), incluidos arranque con migraciones PostgreSQL, cookies HTTP/HTTPS, seleccion/cancelacion de fotos, generacion WebP real, cache/fallback y limpieza de originales y miniaturas.
+- Suites de Vitest: 48 tests backend y 31 frontend (79 en total), incluidos arranque con migraciones PostgreSQL, cookies HTTP/HTTPS, seleccion/cancelacion de fotos, generacion WebP real, cache/fallback, limpieza de originales y miniaturas y loader de subida ante exito y errores HTTP/red/respuesta invalida.
 - `npm run build` correcto.
 - Linea estable del MVP `1.0.0`: `develop`.
 - Rama de trabajo para `1.1.0`: `feature/v1.1-gsap`.

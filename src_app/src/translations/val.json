@@ -50,7 +50,8 @@
   },
   "loader": {
     "gallery": "Carregant l'arxiu…",
-    "map": "Preparant el mapa…"
+    "map": "Preparant el mapa…",
+    "upload": "Pujant i processant les imatges…"
   },
   "gallery": {
     "intro": {

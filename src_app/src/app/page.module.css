@@ -793,6 +793,20 @@
   gap: 14px;
 }
 
+.uploadForm[hidden] {
+  display: none;
+}
+
+.uploadProgress {
+  position: relative;
+  min-height: min(320px, 50svh);
+}
+
+.closeButton:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
 .modalForm .heroSearch {
   width: 100%;
 }
