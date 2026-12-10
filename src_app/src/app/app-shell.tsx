@@ -15,6 +15,7 @@ import { getErrorTranslationKey } from "@/i18n/error-codes";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { prefersReducedMotion } from "@/lib/motion";
 import { getMinimumViewHeightToPreserveScroll } from "@/lib/preserve-scroll";
+import { getThumbnailUrl } from "@/publicaciones/photos";
 
 import styles from "./page.module.css";
 import { TileLoader } from "./tile-loader";
@@ -1325,7 +1326,7 @@ function ProfileModal({
                       number: index + 1,
                     })}
                     fill
-                    src={photo.url}
+                    src={getThumbnailUrl(photo.url)}
                     unoptimized
                   />
                   <button
@@ -1434,7 +1435,7 @@ function PublicationDetailModal({
                 onClick={() => setActivePhotoIndex(photo.index)}
                 type="button"
               >
-                <Image alt="" fill sizes="80px" src={photo.url} unoptimized />
+                <Image alt="" fill sizes="80px" src={getThumbnailUrl(photo.url)} unoptimized />
               </button>
             ))}
           </div>
@@ -1542,7 +1543,7 @@ function PublicationGallery({
                 loading="lazy"
                 onError={onImageReady}
                 onLoad={onImageReady}
-                src={photo.url}
+                src={getThumbnailUrl(photo.url)}
               />
             </div>
             {publication.titulo ? <span className={styles.publicImageOverlay}>{publication.titulo}</span> : null}

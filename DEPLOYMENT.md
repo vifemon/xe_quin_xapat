@@ -220,3 +220,60 @@ El entorno Windows no tiene Docker ni Android: cada nueva imagen se construye
 en la Raspberry y los cambios de selector nativo se comprueban en el dispositivo.
 La sintaxis YAML puede comprobarse localmente; la validacion de Compose sera con
 `docker compose config --quiet`, suministrando sus variables sin imprimir secretos.
+
+## Miniaturas WebP con sharp
+
+Las nuevas subidas conservan el original byte a byte y generan a su lado un
+archivo `<nombre>_thumb.webp`, de 500 px de ancho (sin ampliar imagenes menores),
+calidad 80 y orientacion EXIF corregida. Ambos archivos viven en el mismo bind
+`PHOTO_STORAGE_DIR`; el borrado de foto, publicacion o cuenta limpia ambos.
+La edicion actual solo cambia metadatos, no recibe nuevos archivos.
+
+`GET /api/publicaciones/[id]/fotos/[index]?variant=thumb` sirve el WebP. Para fotos
+anteriores lo genera y persiste en la primera peticion, sin migracion de BD ni
+conversion masiva. La generacion se serializa por proceso para limitar memoria
+y CPU; las peticiones simultaneas de una foto comparten el trabajo. Las siguientes
+visitas reutilizan el archivo. Esa primera visita puede tardar mas mientras se
+crean las miniaturas del archivo existente.
+
+Galeria, perfil, tira de fotos del detalle y marcadores del mapa solicitan `thumb`.
+El mapa sigue dibujando su propio recorte circular, ahora desde el WebP. Solo la
+foto seleccionada del modal solicita el original sin parametro. Las respuestas
+correctas usan `Cache-Control: public, max-age=31536000, immutable`: las imagenes
+ya son publicas dentro de la LAN/VPN y sus URLs no se reutilizan al editar o borrar
+fotos. Los metadatos mantienen su control de sesion. Una copia ya cacheada puede
+permanecer en el navegador aunque se elimine la foto del servidor.
+
+Si sharp no puede convertir un archivo, se conserva y sirve el original como
+fallback con `no-store` para permitir reintentos. Los binarios estandar soportan
+JPEG, PNG, WebP y AVIF; ciertos HEIC/HEIF necesitan libvips con codecs adicionales.
+
+### Docker y ARM64
+
+El Dockerfile del proyecto usa **Node 22 Bookworm slim (Debian/glibc), no Alpine**.
+`sharp` es una dependencia de produccion y `npm ci --include=optional` instala los
+binarios sharp/libvips de la arquitectura del build. El lockfile incluye ARM64
+glibc y musl. La etapa final comprueba que sharp puede generar un WebP como usuario
+`node`; un fallo de carga nativa o de empaquetado standalone detiene el build.
+No hace falta instalar sharp ni libvips en el host Raspberry.
+
+Si se adapta el Dockerfile a Alpine, usar una version con musl >= 1.2.5 (Alpine
+3.20 o posterior) y la misma base/libc en todas las etapas. Instalar dependencias
+dentro de la imagen ARM64 con `--include=optional` para seleccionar
+`@img/sharp-linuxmusl-arm64` y su libvips; no copiar `node_modules` de Windows o
+Debian. El Dockerfile actual utiliza `apt-get` y no se cambia a Alpine simplemente
+sustituyendo el nombre de la imagen.
+
+Para activar esta mejora, seguir el procedimiento de actualizacion de la seccion
+6: reconstruir la imagen en la Raspberry y cambiar `TAULELLARI_IMAGE` en Portainer.
+Mantener los mounts y variables existentes. No se requieren cambios manuales de
+Dockerfile, volumenes ni schema para el despliegue actual.
+
+Comprobar en el navegador que las peticiones de miniaturas contienen
+`variant=thumb`, responden `image/webp` y se reutilizan desde cache; al abrir un
+detalle debe pedirse un solo original, cambiando al navegar entre fotos. Probar
+una foto antigua y una nueva, y comprobar sus archivos `_thumb.webp` en el NVMe.
+
+Validacion local de esta entrega: lint, 75 pruebas y build de produccion correctos.
+La construccion real Docker/ARM64 y la comprobacion en movil se realizan en la
+Raspberry/dispositivo; Docker no esta disponible en el entorno Windows.

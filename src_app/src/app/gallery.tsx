@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LANGUAGE_TAGS, normalizeLocale } from "@/i18n/config";
+import { getThumbnailUrl } from "@/publicaciones/photos";
 
 import styles from "./page.module.css";
 
@@ -114,7 +115,7 @@ export function Gallery() {
                       fill
                       priority={publicationIndex === 0 && index === 0}
                       sizes="(max-width: 880px) 88vw, 30vw"
-                      src={photo.url}
+                      src={getThumbnailUrl(photo.url)}
                       unoptimized
                     />
                   </div>

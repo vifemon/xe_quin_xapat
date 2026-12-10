@@ -6,7 +6,9 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
-RUN npm ci
+# Include sharp/libvips binaries for the target CPU and libc (ARM64 glibc here;
+# musl binaries are available too if all stages are migrated to modern Alpine).
+RUN npm ci --include=optional
 
 FROM dependencies AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -30,6 +32,8 @@ COPY drizzle ./drizzle
 COPY scripts/migrate-postgres.mjs ./scripts/migrate-postgres.mjs
 COPY --chmod=755 scripts/entrypoint.sh ./scripts/entrypoint.sh
 USER node
+# Fail the image build if standalone tracing missed sharp or its native WebP codec.
+RUN node -e "require('sharp')({create:{width:1,height:1,channels:3,background:'#fff'}}).webp().toBuffer().catch(error=>{console.error(error);process.exit(1)})"
 EXPOSE 3000
 ENTRYPOINT ["/app/scripts/entrypoint.sh"]
 CMD ["node", "server.js"]

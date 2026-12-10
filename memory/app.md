@@ -133,6 +133,7 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 - La interfaz debe dar prioridad a las imagenes por encima de los controles secundarios.
 - Las transiciones deben ser limpias y discretas.
 - La carga de imagenes debe estar optimizada para uso movil.
+- **Miniaturas persistentes:** `sharp` conserva el original y genera un WebP de ancho maximo 500px, calidad 80 y orientacion EXIF corregida, con sufijo `_thumb.webp`. Galeria, perfil, tira del detalle y fuente de los marcadores del mapa solicitan `?variant=thumb`; solo la foto activa del detalle usa el original. Las fotos antiguas se convierten bajo demanda con escritura atomica y generacion serializada. Ambas variantes se borran juntas y usan cache de un ano; si falla la conversion se sirve el original sin cachear el fallback. No requiere migracion de BD. Detalles de Docker ARM64 y formatos en `DEPLOYMENT.md`.
 - El uso principal sera en la calle mientras se pasea por Valencia.
 - La subida de fotos desde el movil debe ser rapida y sencilla.
 - La obtencion de coordenadas debe sentirse nativa, directa y sin friccion, priorizando la seleccion precisa de direccion con numero de portal mediante Mapbox.
@@ -177,7 +178,7 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 
 - `npm run db:dev:init` correcto.
 - `npm run lint` correcto.
-- Suites de Vitest: 39 tests backend y 27 frontend (66 en total), incluidos los casos del arranque con migraciones PostgreSQL, cookies HTTP/HTTPS y seleccion/cancelacion de fotos.
+- Suites de Vitest: 48 tests backend y 27 frontend (75 en total), incluidos arranque con migraciones PostgreSQL, cookies HTTP/HTTPS, seleccion/cancelacion de fotos, generacion WebP real, cache/fallback y limpieza de originales y miniaturas.
 - `npm run build` correcto.
 - Linea estable del MVP `1.0.0`: `develop`.
 - Rama de trabajo para `1.1.0`: `feature/v1.1-gsap`.

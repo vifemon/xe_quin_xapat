@@ -303,7 +303,9 @@ describe("AppShell gallery search", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "El meu perfil: Ana" }));
 
-    expect(await screen.findAllByAltText(/Portal azul, foto/)).toHaveLength(3);
+    const profilePhotos = await screen.findAllByAltText(/Portal azul, foto/);
+    expect(profilePhotos).toHaveLength(3);
+    expect(profilePhotos.every((image) => image.getAttribute("src")?.endsWith("?variant=thumb"))).toBe(true);
     expect(screen.getByText("3 imatges")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Canviar a castellà" }));
@@ -473,18 +475,29 @@ describe("AppShell gallery search", () => {
 
     const imageButtons = await screen.findAllByRole("button", { name: "Veure els detalls de Portal azul" });
     expect(imageButtons).toHaveLength(3);
+    expect(screen.getAllByRole("img").every((image) => image.getAttribute("src")?.endsWith("?variant=thumb"))).toBe(true);
 
     fireEvent.click(imageButtons[1]);
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("2 de 3")).toBeDefined();
+    expect(within(dialog).getByAltText("Portal azul").getAttribute("src")).toBe("/foto-portal-azul-2.jpg");
+    expect(Array.from(dialog.querySelectorAll('img[alt=""]')).map((image) => image.getAttribute("src"))).toEqual([
+      "/foto-portal-azul-1.jpg?variant=thumb",
+      "/foto-portal-azul-2.jpg?variant=thumb",
+      "/foto-portal-azul-3.jpg?variant=thumb",
+    ]);
+    expect(dialog.querySelectorAll('img:not([src*="variant=thumb"])')).toHaveLength(1);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Foto anterior" }));
     expect(within(dialog).getByText("1 de 3")).toBeDefined();
+    expect(within(dialog).getByAltText("Portal azul").getAttribute("src")).toBe("/foto-portal-azul-1.jpg");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Foto següent" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Foto següent" }));
     expect(within(dialog).getByText("3 de 3")).toBeDefined();
+    expect(within(dialog).getByAltText("Portal azul").getAttribute("src")).toBe("/foto-portal-azul-3.jpg");
+    expect(dialog.querySelectorAll('img:not([src*="variant=thumb"])')).toHaveLength(1);
     expect((within(dialog).getByRole("button", { name: "Foto següent" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

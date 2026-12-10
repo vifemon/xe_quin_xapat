@@ -17,6 +17,7 @@ import { applyBackground, applyStyle } from "ol-mapbox-style";
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
+import { getThumbnailUrl } from "@/publicaciones/photos";
 
 import {
   addCartoApiKey,
@@ -73,7 +74,7 @@ function loadThumbnail(photoUrl: string, redraw: () => void) {
     thumbnailCanvases.set(photoUrl, canvas);
     redraw();
   });
-  image.src = photoUrl;
+  image.src = getThumbnailUrl(photoUrl);
 }
 
 function getMarkerStyles(photoUrl: string, photoCount: number, theme: MapTheme, redraw: () => void) {

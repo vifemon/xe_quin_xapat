@@ -2,6 +2,8 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { getThumbnailPath, readOrCreateThumbnail, waitForThumbnail } from "./thumbnails";
+
 const MIME_EXTENSIONS = new Map([
   ["image/avif", "avif"],
   ["image/heic", "heic"],
@@ -20,14 +22,26 @@ export async function savePublicationPhotos(files: File[]) {
 
   const savedPaths: string[] = [];
 
-  for (const file of files) {
-    const extension = MIME_EXTENSIONS.get(file.type) ?? "bin";
-    const filename = `${randomUUID()}.${extension}`;
-    const absolutePath = path.join(/*turbopackIgnore: true*/ targetDir, filename);
-    const buffer = Buffer.from(await file.arrayBuffer());
+  try {
+    for (const file of files) {
+      const extension = MIME_EXTENSIONS.get(file.type) ?? "bin";
+      const filename = `${randomUUID()}.${extension}`;
+      const absolutePath = path.join(/*turbopackIgnore: true*/ targetDir, filename);
+      const buffer = Buffer.from(await file.arrayBuffer());
 
-    await writeFile(absolutePath, buffer, { flag: "wx" });
-    savedPaths.push(absolutePath);
+      savedPaths.push(absolutePath);
+      await writeFile(absolutePath, buffer, { flag: "wx" });
+      try {
+        await readOrCreateThumbnail(absolutePath);
+      } catch {
+        // Some accepted formats (e.g. HEIC) need codecs absent from stock libvips.
+        // Keep the original usable and allow the image endpoint to retry later.
+        console.warn("Photo thumbnail unavailable; original retained.");
+      }
+    }
+  } catch (error) {
+    await removeSavedPhotos(savedPaths);
+    throw error;
   }
 
   return savedPaths;
@@ -50,11 +64,16 @@ function getStorageDir() {
 export async function removeSavedPhotos(paths: string[]) {
   await Promise.all(
     paths.map(async (filePath) => {
-      try {
-        await unlink(filePath);
-      } catch {
-        // Best effort cleanup if database insertion fails after writing files.
-      }
+      await waitForThumbnail(filePath);
+      await Promise.all(
+        [filePath, getThumbnailPath(filePath)].map(async (savedPath) => {
+          try {
+            await unlink(savedPath);
+          } catch {
+            // Best effort cleanup for deletion or a failed upload/DB insertion.
+          }
+        }),
+      );
     }),
   );
 }

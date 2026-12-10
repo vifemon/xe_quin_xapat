@@ -10,6 +10,13 @@ type PublicationPhotoRecord = {
   rutaLocal: string;
 };
 
+export function getThumbnailUrl(photoUrl: string) {
+  const [pathname, query = ""] = photoUrl.split("?");
+  const params = new URLSearchParams(query);
+  params.set("variant", "thumb");
+  return `${pathname}?${params.toString()}`;
+}
+
 export function getPublicationPhotoEntries(
   photos: PublicationPhotoRecord[],
 ): PublicationPhotoEntry[] {

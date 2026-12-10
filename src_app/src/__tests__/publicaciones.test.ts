@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 
 import { describe, expect, it } from "vitest";
 
@@ -10,6 +11,7 @@ import {
   getPublicationPhotoEntries,
 } from "../publicaciones/photos";
 import { removeSavedPhotos, savePublicationPhotos } from "../publicaciones/storage";
+import { getThumbnailPath } from "../publicaciones/thumbnails";
 import {
   validatePhotoFiles,
   validatePublicationFields,
@@ -76,22 +78,36 @@ describe("publication validation", () => {
     expect(validatePhotoFiles(files)).toBeNull();
   });
 
-  it("saves every selected image", async () => {
+  it("preserves every original and creates oriented WebP thumbnails, then removes both", async () => {
     const storageDir = await mkdtemp(path.join(os.tmpdir(), "taulellari-photos-"));
     const previousStorageDir = process.env.PHOTO_STORAGE_DIR;
     process.env.PHOTO_STORAGE_DIR = storageDir;
+    const original = await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: "#246" },
+    }).jpeg().withMetadata({ orientation: 6 }).toBuffer();
     const files = Array.from({ length: 5 }, (_, index) =>
-      new File([`image-${index}`], `photo-${index}.jpg`, { type: "image/jpeg" }),
+      new File([new Uint8Array(original)], `photo-${index}.jpg`, { type: "image/jpeg" }),
     );
 
     try {
       const savedPaths = await savePublicationPhotos(files);
 
       expect(savedPaths).toHaveLength(files.length);
-      await expect(Promise.all(savedPaths.map((filePath) => readFile(filePath, "utf8")))).resolves.toEqual(
-        files.map((_, index) => `image-${index}`),
+      await expect(Promise.all(savedPaths.map((filePath) => readFile(filePath)))).resolves.toEqual(
+        files.map(() => original),
       );
+      for (const savedPath of savedPaths) {
+        const thumbnail = await readFile(getThumbnailPath(savedPath));
+        expect(await sharp(thumbnail).metadata()).toMatchObject({
+          format: "webp", width: 500, height: 750,
+        });
+        expect(thumbnail.length).toBeLessThan(original.length);
+      }
       await removeSavedPhotos(savedPaths);
+      for (const savedPath of savedPaths) {
+        await expect(readFile(savedPath)).rejects.toMatchObject({ code: "ENOENT" });
+        await expect(readFile(getThumbnailPath(savedPath))).rejects.toMatchObject({ code: "ENOENT" });
+      }
     } finally {
       if (previousStorageDir === undefined) {
         delete process.env.PHOTO_STORAGE_DIR;
