@@ -177,11 +177,18 @@ las sesiones existentes.
 
 ## 6. Actualizar la app desde Portainer
 
-En la Raspberry, actualizar el checkout de `develop` y construir una imagen con
-etiqueta nueva. Ejecutar el build solo si el pull termina correctamente:
+En la Raspberry (por terminal local o SSH), revisar el checkout antes de actualizar:
 
 ```bash
 cd "$HOME/taulellari"
+git status -sb
+```
+
+Debe mostrar `develop` sin archivos modificados. Si hay cambios locales, revisarlos
+antes de continuar. Si el checkout limpio esta en otra rama, ejecutar
+`git switch develop`. Actualizar el codigo:
+
+```bash
 git pull --ff-only origin develop
 ```
 
@@ -212,6 +219,33 @@ el selector de fotos, probar en Chrome Android elegir varias imagenes, cancelar
 sin perder la seleccion anterior y guardar una publicacion. Las pruebas jsdom
 no pueden abrir ni verificar el selector nativo de Android.
 
+### Entrega actual: miniaturas, loader de subida y Hero responsive
+
+El contenido actual de `develop` incluye:
+
+- Miniaturas WebP persistentes con sharp (`796d05c`).
+- Loader de mosaico mientras se suben/procesan fotos y se refresca la galeria
+  (`0c9e6c7`), con recuperacion del formulario ante errores.
+- Correccion del Hero en movil: tipografia calculada respecto al ancho interior
+  del panel, columna y botones contenidos, tanto en castellano como en valenciano.
+
+El procedimiento anterior construye todo el codigo incluido en el commit que
+indica `git rev-parse --short HEAD`; usar su etiqueta completa `taulellari:<commit>`
+en `TAULELLARI_IMAGE`. Guardar tambien la etiqueta anterior como referencia.
+Esta entrega no requiere nuevas variables, cambios de mounts ni migraciones de
+schema. El Dockerfile ya instala sharp para ARM64 y comprueba su funcionamiento.
+
+Tras actualizar el stack, abrir **http://192.168.1.10:3001** desde LAN o WireGuard:
+
+1. Recargar la pagina para recibir el CSS y JavaScript nuevos.
+2. Cambiar entre `es` y `val` en movil: titulo, etiqueta y botones del Hero deben
+   quedar dentro del panel.
+3. Subir varias fotos: el mosaico aparece al guardar y desaparece al terminar;
+   si falla la peticion, vuelve el formulario conservando los datos y archivos.
+4. Verificar galeria, perfil y detalle; las miniaturas usan `?variant=thumb` y el
+   original se solicita al seleccionar la foto en el detalle. Las fotos antiguas
+   generan su WebP en la primera visita.
+
 ## Estado de validacion
 
 Lint, pruebas y build se validan localmente. El usuario ha confirmado el primer
@@ -220,6 +254,11 @@ El entorno Windows no tiene Docker ni Android: cada nueva imagen se construye
 en la Raspberry y los cambios de selector nativo se comprueban en el dispositivo.
 La sintaxis YAML puede comprobarse localmente; la validacion de Compose sera con
 `docker compose config --quiet`, suministrando sus variables sin imprimir secretos.
+La ultima suite completa paso con 79 pruebas y lint correcto tras el loader.
+El ajuste posterior del Hero paso el build y una comprobacion de layout aislada
+en Chromium con el CSS y las fuentes del proyecto: 12 anchos entre 320 y 1440 px
+en ambos idiomas, sin desbordamientos ni palabras partidas. El redespliegue de
+esta entrega y la validacion en el dispositivo de produccion quedan pendientes.
 
 ## Miniaturas WebP con sharp
 

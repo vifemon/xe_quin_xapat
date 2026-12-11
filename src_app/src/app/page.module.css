@@ -239,6 +239,8 @@
   z-index: 2;
   display: grid;
   width: min(80%, 896px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   align-content: end;
   justify-items: center;
   gap: 24px;
@@ -259,6 +261,15 @@
   text-align: center;
   -webkit-backdrop-filter: blur(24px) saturate(145%);
   backdrop-filter: blur(24px) saturate(145%);
+}
+
+.heroContent > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.heroContent .kicker {
+  overflow-wrap: anywhere;
 }
 
 .kicker {
@@ -284,6 +295,11 @@
   line-height: 0.88;
   max-width: 780px;
   text-wrap: balance;
+}
+
+.heroContent h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .heroActions {
@@ -329,6 +345,7 @@
 
 .heroUploadAction span {
   display: grid;
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   place-items: center;
@@ -1309,6 +1326,7 @@
   }
 
   .heroContent {
+    container-type: inline-size;
     align-content: center;
     align-self: stretch;
     gap: 18px;
@@ -1317,7 +1335,8 @@
   }
 
   .heroContent h1 {
-    font-size: clamp(58px, 13vw, 96px);
+    /* Scale against the glass panel's inner width, not the entire viewport. */
+    font-size: clamp(2rem, 22cqi, 6rem);
     font-weight: 950;
     letter-spacing: -0.09em;
     line-height: 0.82;
@@ -1527,11 +1546,12 @@
   .heroPrimaryAction,
   .heroUploadAction {
     width: 100%;
+    min-width: 0;
   }
 
   .heroUploadAction {
     justify-content: center;
-    padding: 6px 22px;
+    padding: 6px clamp(8px, 3vw, 22px);
   }
 }
 

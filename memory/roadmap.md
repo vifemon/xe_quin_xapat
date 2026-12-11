@@ -91,16 +91,16 @@ Estado: completada en `develop`; cierra el MVP `1.0.0`.
 
 ## Despliegue De La Version 1.0
 
-Estado: siguiente frente operativo.
+Estado: primer despliegue confirmado por el usuario; mantenimiento y redespliegues desde `develop`.
 
-- [ ] **Contenerizacion y despliegue:** creacion de `Dockerfile` y `docker-compose.yml` para desplegar el stack en Portainer sobre la Raspberry Pi.
+- [x] **Contenerizacion y despliegue:** `Dockerfile` ARM64 y `docker-compose.yml` disponibles; primer arranque confirmado tras corregir permisos de PostgreSQL.
 - [ ] **Validacion de infraestructura:** comprobar PostgreSQL, volumen persistente del SSD, `PHOTO_STORAGE_DIR`, secretos y acceso privado mediante Wireguard.
 - [ ] **Seguridad de dependencias:** resolver antes del despliegue los avisos de produccion detectados por `npm audit`, que afectan a Next.js y dependencias transitivas, y repetir toda la validacion tras actualizar.
-- [ ] **Primera entrega:** desplegar y verificar `1.0.0` antes de sustituirla por una version posterior.
+- [x] **Primera entrega:** despliegue funcionando en Raspberry confirmado en `DEPLOYMENT.md`; la version exacta actualmente instalada debe identificarse por la etiqueta de imagen en Portainer.
 
 ## Version 1.1: Movimiento Y Refinamiento Visual
 
-Estado: iniciada sobre `feature/v1.1-gsap`.
+Estado: mejoras iniciadas en `feature/v1.1-gsap` e integradas en `develop`; `package.json` sigue en `1.0.0`.
 
 - [x] **Integracion de GSAP:** incorporar `gsap`, `@gsap/react` y `ScrollTrigger` mediante un punto de registro compartido compatible con renderizado en servidor.
 - [x] **Primera animacion:** reducir un 20% el ancho del panel del Hero y traducir la velocidad vertical del scroll a un `skewY` limitado con retorno suave.
@@ -112,26 +112,26 @@ Estado: iniciada sobre `feature/v1.1-gsap`.
 - [x] **Loader de azulejos:** cubrir el espacio galeria/mapa durante la carga inicial, primera imagen y montaje de OpenLayers con un mosaico tematico animado por GSAP, accesible, localizado y sin bloquear el Hero.
 - [x] **Mapa vectorial de marca:** migrar las teselas raster de CARTO a Voyager y Dark Matter vectoriales con API key, paletas crema, azul y ocre, etiquetas cartograficas localizadas, marcadores adaptados y cambio de tema inmediato mediante capas aisladas y precargadas.
 - [x] **Marcadores reactivos:** invalidar la capa vectorial cuando termina de cargar una miniatura o cambia el tema para actualizar imagenes y bordes sin exigir una interaccion posterior con el mapa.
-- [ ] **Redespliegue:** desplegar `1.1.0` solo cuando la integracion de GSAP este terminada y validada; hasta entonces `1.0.0` sigue siendo la referencia estable.
+- [ ] **Versionado:** formalizar numero de version y tag de entrega para las mejoras integradas; los despliegues actuales se identifican por commit.
 
 ## Siguiente Paso Tecnico
 
-Preparacion Docker en curso tras integrar `feature/v1.1-gsap` en `develop`:
-Dockerfile ARM64 con salida standalone y arranque que ejecuta migraciones antes
-de Next.js. NVMe comprobado en `/`; datos del stack bajo `/srv/taulellari`.
-Compose de Portainer simplificado en `docker-compose.yml`: solo `db` (PostgreSQL
-16) y `app`, publicada directamente por HTTP en `192.168.1.10:3001` para LAN/VPN.
-`SESSION_COOKIE_SECURE=false` habilita la sesion HTTP manteniendo el build de
-produccion. Bind mounts: `/srv/taulellari/photos` y `/srv/taulellari/postgres_data`.
-Pendientes construir la imagen y validar migraciones, login y persistencia reales
-en la Raspberry. Procedimiento y detalles en `DEPLOYMENT.md`.
+Redesplegar el contenido actual de `develop` en la Raspberry y validar en movil.
+El procedimiento esta en la seccion 6 de `DEPLOYMENT.md`: actualizar el checkout,
+construir `taulellari:<commit>` con `--platform linux/arm64` y cambiar
+`TAULELLARI_IMAGE` en Portainer, con *Re-pull image* desactivado.
 
-La candidata al primer despliegue es el contenido actual de `develop`, que ya
-incluye los cambios de `1.1`. Queda por fijar su version y etiqueta de entrega
-antes de publicar la imagen definitiva.
+- [x] **Miniaturas WebP:** sharp genera versiones de ancho maximo 500px/calidad 80, conserva originales, convierte fotos antiguas bajo demanda y limpia ambas versiones al borrar.
+- [x] **Loader de subida:** mosaico activo hasta completar subida, procesamiento y refresco; recuperacion de formulario ante errores de red, HTTP o respuesta invalida.
+- [x] **Hero responsive bilingue:** titulo adaptado al ancho del panel y botones contenidos; layout comprobado en Chromium en 12 anchos por idioma y build correcto.
+- [ ] **Validacion de la entrega en produccion:** construir y actualizar la imagen, probar Hero `es`/`val`, subida con loader y miniaturas nuevas/antiguas en movil.
+
+No se requieren nuevas variables, mounts ni migraciones de schema para estos
+cambios. Se mantienen los datos en `/srv/taulellari/photos` y
+`/srv/taulellari/postgres_data`, con acceso LAN/WireGuard en `192.168.1.10:3001`.
 
 ## Ultimo Estado Git
 
-- Rama estable: `develop`, referencia del MVP `1.0.0`.
-- Rama de desarrollo activa: `feature/v1.1-gsap`.
-- La futura version `1.1.0` sera la siguiente candidata a redespliegue cuando complete su validacion.
+- Rama de trabajo y entrega: `develop`.
+- `feature/v1.1-gsap`: rama historica con mejoras ya integradas.
+- Version declarada: `1.0.0`; identificar cada imagen desplegada por su etiqueta de commit.

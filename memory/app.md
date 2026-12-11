@@ -7,8 +7,8 @@ Este documento resume las especificaciones de producto de **Taulellari**. Define
 - **Version estable:** `1.0.0`.
 - **Hito:** Producto Minimo Viable completado.
 - **Alcance:** autenticacion, archivo fotografico con publicaciones de multiples imagenes, geolocalizacion, galeria y mapa, gestion de perfil, internacionalizacion y preferencias persistentes.
-- **Linea estable:** `develop` conserva la base funcional que se desplegara como version `1.0.0`.
-- **Siguiente version:** `1.1.0` desarrolla una linea separada de movimiento y experiencia visual con GSAP, Lenis y estados de carga tematicos; solo sustituira el despliegue de `1.0.0` cuando este terminada y validada.
+- **Linea de entrega:** `develop` contiene el MVP y las mejoras posteriores. `package.json` mantiene `1.0.0`; las imagenes Docker se identifican mediante el commit construido.
+- **Mejoras inicialmente previstas para 1.1:** GSAP, Lenis y estados de carga tematicos ya estan integrados en `develop`. Queda pendiente formalizar una nueva version semantica y su tag.
 
 ## Vision General
 
@@ -25,7 +25,7 @@ El objetivo principal es salvaguardar visualmente este patrimonio cultural media
 
 ## Entorno Y Despliegue
 
-- **Proximo hito operativo:** preparar y validar el primer despliegue de la version `1.0.0`.
+- **Proximo hito operativo:** redesplegar el contenido actual de `develop` con miniaturas WebP, loader de subida y Hero responsive corregido. El primer despliegue ya fue confirmado por el usuario; no consta aun la instalacion de esta ultima entrega.
 - **Servidor de produccion:** Raspberry Pi como servidor domestico gestionado con Portainer.
 - **Acceso y seguridad:** uso privado y local a traves de VPN con Wireguard.
 - **Almacenamiento de fotos:** sistema de archivos local en un disco duro SSD conectado a la Raspberry Pi, mapeado mediante un volumen fisico de Docker.
@@ -66,7 +66,7 @@ El objetivo principal es salvaguardar visualmente este patrimonio cultural media
 
 ## Estado Actual
 
-Las fases de construccion y correccion del MVP estan completadas. El resultado se declara **Taulellari 1.0.0**, listo para iniciar su trabajo de contenerizacion y despliegue. En paralelo, la version **1.1.0** esta en curso sobre `feature/v1.1-gsap` e incorpora movimiento GSAP, scroll Lenis, cambios de vista estables, footer parallax y loader tematico sin alterar la base funcional.
+El MVP esta completado y el primer despliegue en Raspberry/Portainer fue confirmado por el usuario. Las mejoras de `feature/v1.1-gsap` ya estan integradas en `develop`. La entrega actual anade originales con miniaturas WebP persistentes, loader durante subida/procesamiento y una correccion del Hero para textos largos en castellano. El codigo esta validado localmente; el redespliegue se realiza construyendo una imagen ARM64 etiquetada por commit y actualizando `TAULELLARI_IMAGE` en Portainer, segun `DEPLOYMENT.md`.
 
 ## Gestion De Usuarios: Fase 1.5
 
@@ -142,7 +142,7 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 - **Modal responsive de detalle:** el detalle de una foto limita su altura al viewport y usa scroll interno para mantener la informacion y acciones accesibles en tablet y movil.
 - **Hero inicial:** la home comienza con una seccion HERO a pantalla completa (`100vh`), imagen fotografica de fondo, panel central con efecto glass y scroll hacia la galeria.
 - **Fondo animado del Hero:** la imagen se repite en una cinta vertical de cuatro paneles que avanza de arriba abajo en un ciclo lineal de `100s`. Los paneles alternos se reflejan verticalmente para ocultar el corte entre repeticiones; la capa es decorativa, no captura eventos y detiene su animacion cuando el usuario activa `prefers-reduced-motion`.
-- **Hero responsive:** hasta `1100px` las acciones se apilan verticalmente y el boton de subida centra su icono y texto; hasta `860px` el panel ocupa al menos el `50svh`, centra su contenido y refuerza el titulo con una escala tipografica de `58px` a `96px`.
+- **Hero responsive:** hasta `1100px` las acciones se apilan verticalmente y el boton de subida centra su icono y texto; hasta `860px` el panel ocupa al menos el `50svh` y centra su contenido. El titulo usa `clamp(2rem, 22cqi, 6rem)` segun el ancho interior del panel; la columna `minmax(0, 1fr)` y los controles limitados al 100% evitan que las palabras largas en castellano ensanchen o recorten titulo, etiqueta y botones. La misma regla se aplica a ambos idiomas.
 - **Hero cinetico 1.1:** el panel glass ocupa el 80% del ancho anterior, con un maximo de `896px`, y usa GSAP con `ScrollTrigger.getVelocity()` para aplicar un `skewY` vertical limitado entre `-10deg` y `10deg`. El efecto vuelve suavemente a reposo, limpia triggers y tweens al desmontarse y no se activa con `prefers-reduced-motion`.
 - **Scroll suavizado 1.1:** `SmoothScrollProvider` monta una instancia global de Lenis sin selector de activacion, interpola la rueda con `lerp: 0.09`, suaviza los enlaces internos y actualiza ScrollTrigger desde el ticker de GSAP. Lenis respeta en directo `prefers-reduced-motion`; los modales usan scroll nativo para no interferir con su contenido interno.
 - **Cambio de vista estable 1.1:** al alternar entre galeria y mapa se conserva el `scrollY` absoluto. La vista saliente reserva altura antes del cambio, Lenis se redimensiona y restaura la posicion antes de pintar, y la reserva se elimina cuando la nueva altura natural ya puede sostener el viewport. El contenido intercambiable desactiva el anclaje automatico del navegador para evitar correcciones enfrentadas.
@@ -181,8 +181,8 @@ Las fases de construccion y correccion del MVP estan completadas. El resultado s
 - `npm run lint` correcto.
 - Suites de Vitest: 48 tests backend y 31 frontend (79 en total), incluidos arranque con migraciones PostgreSQL, cookies HTTP/HTTPS, seleccion/cancelacion de fotos, generacion WebP real, cache/fallback, limpieza de originales y miniaturas y loader de subida ante exito y errores HTTP/red/respuesta invalida.
 - `npm run build` correcto.
-- Linea estable del MVP `1.0.0`: `develop`.
-- Rama de trabajo para `1.1.0`: `feature/v1.1-gsap`.
+- Hero comprobado con CSS y fuentes reales en un layout aislado de Chromium, en castellano y valenciano, a 320, 360, 375, 390, 414, 600, 768, 860, 861, 1024, 1100 y 1440px. Build correcto tras el ajuste CSS.
+- Rama de trabajo y entrega: `develop`; `feature/v1.1-gsap` es la rama historica de las mejoras de movimiento ya integradas.
 
 ## Restricciones Importantes
 
