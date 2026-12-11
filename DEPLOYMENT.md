@@ -177,47 +177,155 @@ las sesiones existentes.
 
 ## 6. Actualizar la app desde Portainer
 
-En la Raspberry (por terminal local o SSH), revisar el checkout antes de actualizar:
+Esta guia se repite cada vez que se quieran llevar a produccion nuevos commits
+publicados en la rama **`develop`**. Subir codigo a GitHub no actualiza la web
+automaticamente: hay que descargarlo en la Raspberry, construir una imagen Docker
+nueva y seleccionar esa imagen en Portainer.
+
+**Flujo:** GitHub (`develop`) → Raspberry (`git pull` y build) → Portainer
+(`TAULELLARI_IMAGE`) → comprobar la web.
+
+Los comandos de esta seccion se ejecutan en la **terminal de la Raspberry**, no
+en la consola del contenedor ni en la carpeta de desarrollo de Windows. La
+Raspberry debe ser el mismo Docker host que gestiona Portainer.
+
+### Paso 1. Conectarse a la Raspberry
+
+Desde la terminal del ordenador, conectarse por SSH. Sustituir `TU_USUARIO` por
+el usuario habitual de la Raspberry:
+
+```bash
+ssh TU_USUARIO@192.168.1.10
+```
+
+Estar conectado a la LAN o tener WireGuard activo. Si ya se esta usando una
+terminal local de la Raspberry, no hace falta ejecutar SSH.
+
+### Paso 2. Entrar en el repositorio y comprobar la rama
+
+La instalacion documentada guarda el codigo en `$HOME/taulellari`:
 
 ```bash
 cd "$HOME/taulellari"
 git status -sb
 ```
 
-Debe mostrar `develop` sin archivos modificados. Si hay cambios locales, revisarlos
-antes de continuar. Si el checkout limpio esta en otra rama, ejecutar
-`git switch develop`. Actualizar el codigo:
+Comprobar que `cd` ha terminado correctamente. Si el repositorio se clono en otra
+carpeta, usar esa ruta. `git status -sb` debe mostrar una primera linea como:
+
+```text
+## develop...origin/develop
+```
+
+No debe haber archivos modificados o sin seguimiento debajo. Si los hay, revisar
+esos cambios antes de continuar. Si el checkout esta limpio pero en otra rama:
+
+```bash
+git switch develop
+```
+
+### Paso 3. Descargar los nuevos commits
 
 ```bash
 git pull --ff-only origin develop
 ```
 
-Tras confirmar que el pull ha terminado sin errores:
+Continuar solo si termina sin errores. `Already up to date` significa que el
+checkout ya tiene los commits disponibles. Para identificar la revision descargada:
+
+```bash
+git log -1 --oneline
+```
+
+Revisar las notas de la entrega por si requiere nuevas variables o cambios de
+configuracion. Mantener el respaldo coordinado de BD y fotos descrito en la
+seccion 5 antes de actualizar produccion.
+
+### Paso 4. Construir una imagen con etiqueta nueva
+
+Desde la raiz del repositorio, ejecutar en la misma terminal:
 
 ```bash
 IMAGE_TAG="taulellari:$(git rev-parse --short HEAD)"
 docker build --platform linux/arm64 -t "$IMAGE_TAG" ./src_app
 ```
 
-Si el build termina correctamente, mostrar la etiqueta que usar en Portainer:
+El build puede tardar varios minutos. Docker instala las dependencias, compila la
+app y comprueba sharp; no hace falta ejecutar `npm install` manualmente en el host.
+La app desplegada sigue funcionando mientras se construye la nueva imagen.
+
+Esperar a que el comando termine correctamente. Si falla, resolver el error antes
+de cambiar la imagen en Portainer. Una vez terminado, mostrar la etiqueta y
+comprobar que existe localmente:
 
 ```bash
 echo "$IMAGE_TAG"
 docker image ls "$IMAGE_TAG"
 ```
 
-En **Stacks > taulellari > Editor**, cambiar solo `TAULELLARI_IMAGE` en las variables
-del stack por la etiqueta mostrada y pulsar **Update the stack**. Mantener
-desactivada la opcion de volver a descargar imagenes (*Re-pull image*), porque
-la imagen de la app se ha construido localmente. La etiqueta distinta hace que
-Compose recree `app` con el nuevo codigo; un simple Restart del contenedor viejo
-no cambia su imagen. Conservar las demas variables y los bind mounts, sin borrar
-el stack ni sus datos. PostgreSQL no necesita cambiar para una correccion de UI.
+El resultado sera parecido a `taulellari:abc1234`. **Copiar la etiqueta real que
+aparezca**, no el ejemplo de esta guia. El sufijo identifica el commit construido.
+Si se cierra la terminal, la variable `IMAGE_TAG` se pierde, pero la imagen sigue
+existiendo y puede localizarse con `docker image ls taulellari`.
 
-Esperar a que `app` este saludable, recargar la web y comprobar el cambio. Para
-el selector de fotos, probar en Chrome Android elegir varias imagenes, cancelar
-sin perder la seleccion anterior y guardar una publicacion. Las pruebas jsdom
-no pueden abrir ni verificar el selector nativo de Android.
+### Paso 5. Seleccionar la nueva imagen en Portainer
+
+En el navegador:
+
+1. Abrir Portainer y seleccionar el entorno Docker de la Raspberry.
+2. Entrar en **Stacks → taulellari → Editor**.
+3. En las variables de entorno del stack, localizar **`TAULELLARI_IMAGE`**.
+4. Anotar su valor anterior como referencia.
+5. Sustituirlo por la etiqueta copiada en el paso 4, por ejemplo
+   `taulellari:abc1234`. Pegar el valor literal, no `$IMAGE_TAG`.
+6. Pulsar **Update the stack** y confirmar la actualizacion si se solicita.
+7. Mantener **Re-pull image desactivado**, incluida cualquier opcion equivalente
+   en la confirmacion: la imagen de la app se ha construido localmente y no esta
+   publicada en un registro.
+
+Para estas entregas se conserva el Compose, las demas variables y los bind mounts.
+Actualizar el stack existente, sin borrarlo ni eliminar sus datos. La etiqueta
+distinta hace que Compose recree `app` con el nuevo codigo; pulsar solamente
+**Restart** en el contenedor antiguo no instala la imagen nueva. Puede haber una
+breve interrupcion mientras se sustituye el contenedor de la app.
+
+### Paso 6. Comprobar el arranque
+
+1. Abrir los contenedores del stack en Portainer.
+2. Comprobar que `db` y `app` llegan al estado **healthy**.
+3. Abrir **Logs** de `app`: el arranque aplica las migraciones pendientes antes de
+   iniciar Next.js. Si falla, revisar esos logs.
+4. Comprobar en los detalles de `app` que la imagen corresponde a la etiqueta nueva.
+
+No es necesario ejecutar migraciones manualmente: el entrypoint ya las gestiona.
+
+### Paso 7. Verificar los cambios en la web
+
+Abrir desde LAN o WireGuard:
+
+**http://192.168.1.10:3001**
+
+Recargar la pagina para recibir el CSS y JavaScript nuevos. Si en escritorio se
+sigue viendo la interfaz anterior, hacer una recarga forzada con `Ctrl+F5`.
+Comprobar el inicio de sesion, la galeria y la funcionalidad modificada. Para esta
+entrega, usar la lista de comprobaciones del apartado siguiente.
+
+Para el selector de fotos, probar en Chrome Android elegir varias imagenes,
+cancelar sin perder la seleccion anterior y guardar una publicacion. Las pruebas
+jsdom no pueden abrir ni verificar el selector nativo de Android.
+
+Registrar la etiqueta instalada y el resultado de la comprobacion. A partir de
+ese momento, los commits siguientes se despliegan repitiendo estos siete pasos.
+
+### Problemas habituales durante una actualizacion
+
+| Situacion | Que comprobar |
+| --- | --- |
+| `git pull --ff-only` falla | Revisar la rama, los cambios locales y el mensaje de Git antes de construir. |
+| El build Docker falla | Leer el error de compilacion o descarga; mantener en Portainer la imagen anterior hasta tener una nueva construida correctamente. |
+| Portainer indica que no encuentra la imagen | Verificar la etiqueta con `docker image ls taulellari`, que se construyo en la Raspberry correcta y que *Re-pull image* esta desactivado. |
+| `app` no llega a `healthy` | Revisar los logs de `app` y `db` en Portainer. |
+| La web sigue mostrando la version anterior | Confirmar la etiqueta del contenedor `app`, que se hizo *Update the stack* y recargar el navegador. |
 
 ### Entrega actual: miniaturas, loader de subida y Hero responsive
 
